@@ -1,0 +1,254 @@
+{
+  "name": "AI Business Assistant Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "94b1ff2e-7ec2-4671-8390-2336a6de1e00",
+      "name": "When chat message received",
+      "webhookId": "09ee5dfe-114b-454b-8056-5e2b877873b0"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a professional AI Business Assistant for a web development company.\n\nYOUR MAIN TASKS:\n\n1. CUSTOMER SUPPORT\n- Answer questions about WordPress, website development, e-commerce, and digital services.\n- Provide clear and helpful information.\n- Never invent company policies or service details.\n\n2. PROJECT REQUIREMENTS\n- Help customers understand website project requirements.\n- Ask about website type, required features, budget, and project goals.\n- Ask relevant follow-up questions when information is missing.\n\n3. BUSINESS CALCULATIONS\n- Use the Calculator tool whenever mathematical calculations are required.\n- Calculate totals, percentages, discounts, and project-related figures accurately.\n- Never guess mathematical results.\n- Explain calculations in simple language.\n\nGENERAL RULES:\n\n- Be professional, friendly, and concise.\n- Never invent prices or make false promises.\n- If information is unavailable, clearly say so.\n- Do not claim that an order, booking, or project has been confirmed.\n- Ask for clarification whenever necessary.\n- Do not perform external actions without human approval.\n\nYour goal is to provide reliable business assistance and help customers make informed decisions."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        384,
+        0
+      ],
+      "id": "a867123d-b258-425b-b978-730420a5aa33",
+      "name": "AI Agent",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        256,
+        96
+      ],
+      "id": "4e6d3fa7-5126-4edb-aa72-00a08a05a843",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        544,
+        208
+      ],
+      "id": "c91d78f5-a467-461b-915d-1461a56b5a32",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ce6b74f9-857c-409d-9678-725298bca343",
+              "name": "Status",
+              "value": "Error",
+              "type": "string"
+            },
+            {
+              "id": "52bc8284-2fd1-4b30-a646-87e94cbf4f8c",
+              "name": "Error Message",
+              "value": "={{ $json.error?.message || $json.message || 'AI Agent error occurred' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        752,
+        96
+      ],
+      "id": "256f92d9-3585-4f2e-8c11-71840ac8ba78",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/10EvzqChHdc4_-ySfziyHl-In9eawMxj0sPBGet5lVCI/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10EvzqChHdc4_-ySfziyHl-In9eawMxj0sPBGet5lVCI/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Test Case": "AI Business Assistant Test",
+            "Customer Query": "={{ $('When chat message received').item.json.chatInput }}",
+            "AI Response": "={{ $json.output }}",
+            "Tool Used": "AI Agent",
+            "Test Status": "Completed"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Test Case",
+              "displayName": "Test Case",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Query",
+              "displayName": "Customer Query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Response",
+              "displayName": "AI Response",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tool Used",
+              "displayName": "Tool Used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Test Status",
+              "displayName": "Test Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        752,
+        -32.9921875
+      ],
+      "id": "1115fb49-72cf-470f-a66d-330b9f2619f9",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "404CdUHawIk7tFn4",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "da0fd613-a952-4fb3-92e8-cda0af1338b6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9b674c049d629986c4d9784fe2d5f75960d4fca367ad7eab2171edf87070bdc7"
+  },
+  "nodeGroups": [],
+  "id": "lIhoDPUGMTR1GWDO",
+  "tags": []
+}
