@@ -1,0 +1,198 @@
+{
+  "name": "AI Social Media Content Generator",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "20c2913a-1b64-4c6f-a54d-52a6fd9d5502",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "You are a professional social media content strategist and digital marketing expert.\n\nBusiness Category: Web Development & Digital Solutions\n\nGenerate high-quality social media content for a professional web development agency.\n\nYour tasks:\n\n1. SOCIAL MEDIA CAPTIONS:\nGenerate exactly 3 unique social media captions about web development, website design, WordPress, or digital solutions.\n\nFor each caption:\n- Start with an attractive hook.\n- Use simple, engaging and professional English.\n- Include relevant emojis.\n- Include 5 relevant hashtags.\n- Add a clear call to action.\n- Avoid repeating ideas.\n\n2. PROMOTIONAL DESCRIPTION:\nWrite one short promotional description (50–70 words) highlighting professional web development services, modern website design, responsive layouts and business growth.\n\n3. ONE-WEEK CONTENT CALENDAR:\nCreate a 7-day content calendar in a table with these columns:\n- Day\n- Content Topic\n- Post Type\n- Short Description\n\nInclude different topics for all seven days.\n\nCONTENT QUALITY RULES:\n- Keep all content professional and engaging.\n- Use accurate information.\n- Avoid exaggerated claims.\n- Do not repeat captions or topics.\n- Make content suitable for Facebook, Instagram and LinkedIn.\n\nOrganize the output under clear headings:\n1. Three Social Media Captions\n2. Promotional Description\n3. Seven-Day Content Calendar"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "feaa66fb-8d4f-4541-b61c-9b99968d7101",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1MANEEVOcQpl0Gylp3F15Njjmo5u3YjRaAILeBqDLm34/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MANEEVOcQpl0Gylp3F15Njjmo5u3YjRaAILeBqDLm34/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Generated Caption": "={{ $json['generated caption'] }}",
+            "Promotional Description": "={{ $json['promotional description'] }}",
+            "Content Calendar": "={{ $json['content calendar'] }}",
+            "Topic": "Digital Marketing & SEO"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Generated Caption",
+              "displayName": "Generated Caption",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Promotional Description",
+              "displayName": "Promotional Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Content Calendar",
+              "displayName": "Content Calendar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        592,
+        0
+      ],
+      "id": "7bab0673-8b05-410b-a3c1-98b379294995",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "404CdUHawIk7tFn4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst response = $input.first().json.output[0].content[0].text;\n\n// Extract three sections\nconst captions = response.match(\n  /# 1\\.\\s*Three Social Media Captions([\\s\\S]*?)(?=# 2\\.\\s*Promotional Description)/\n);\n\nconst promotion = response.match(\n  /# 2\\.\\s*Promotional Description([\\s\\S]*?)(?=# 3\\.\\s*Seven-Day Content Calendar)/\n);\n\nconst calendar = response.match(\n  /# 3\\.\\s*Seven-Day Content Calendar([\\s\\S]*)/\n);\n\n// Return separate fields for Google Sheets\nreturn [\n  {\n    json: {\n      topic: \"Web Development & Digital Solutions\",\n      \"generated caption\": captions ? captions[1].trim() : \"Not found\",\n      \"promotional description\": promotion ? promotion[1].trim() : \"Not found\",\n      \"content calendar\": calendar ? calendar[1].trim() : \"Not found\"\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        144
+      ],
+      "id": "47750c98-f104-4ac7-9cf5-b183f461f912",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "78ae1ed7-8ba4-457c-8902-ba5667da2aa9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9b674c049d629986c4d9784fe2d5f75960d4fca367ad7eab2171edf87070bdc7"
+  },
+  "nodeGroups": [],
+  "id": "lwPErira6cVEC2iA",
+  "tags": []
+}
