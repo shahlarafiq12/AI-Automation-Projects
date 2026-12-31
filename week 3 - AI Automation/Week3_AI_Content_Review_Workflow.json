@@ -1,0 +1,178 @@
+{
+  "name": "AI Content Review Workflow - Week 3",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "start",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "t",
+              "name": "topic",
+              "value": "Web Development & Digital Solutions",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "set-topic",
+      "name": "Set Topic"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.1-flash-lite",
+          "mode": "id"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a professional social media content strategist.\nTopic: {{ $('Set Topic').first().json.topic }}\nGenerate exactly 3 unique social media captions for a web development agency.\nFor each caption: start with an attractive hook, use simple professional English, include relevant emojis, exactly 5 relevant hashtags and a clear call to action. Avoid repeating ideas and exaggerated claims."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "generate-captions",
+      "name": "Generate Captions"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.1-flash-lite",
+          "mode": "id"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a strict content editor. Review the 3 captions below for the topic \"{{ $('Set Topic').first().json.topic }}\".\nCheck each caption for: (1) grammar and clarity, (2) match with the topic, (3) inaccurate, unverifiable or exaggerated claims, such as free offers or guaranteed results, (4) ideas or phrases repeated from the other captions.\nThen rewrite each caption with the problems fixed. Keep emojis, exactly 5 hashtags and a clear call to action.\nReturn ONLY valid JSON, no markdown:\n{\"reviews\":[{\"caption_no\":1,\"original\":\"\",\"grammar_clarity\":\"\",\"topic_match\":\"Yes/No - reason\",\"accuracy_repetition\":\"\",\"improved\":\"\"}]}\n\nCAPTIONS:\n{{ $json.content.parts[0].text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "id": "review-captions",
+      "name": "Review Captions"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.content.parts.map(p => p.text || '').join('');\nconst data = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));\nconst topic = $('Set Topic').first().json.topic;\nreturn data.reviews.map(r => ({ json: {\n  'No.': r.caption_no,\n  'Topic': topic,\n  'Original Caption': r.original,\n  'Grammar & Clarity': r.grammar_clarity,\n  'Topic Match': r.topic_match,\n  'Accuracy / Repetition': r.accuracy_repetition,\n  'Improved Caption': r.improved,\n  'Status': 'Pending Review'\n}}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "organize",
+      "name": "Organize Rows"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "content_sheet.xlsx"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "file",
+      "name": "Create Content Sheet"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Set Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Topic": {
+      "main": [
+        [
+          {
+            "node": "Generate Captions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Captions": {
+      "main": [
+        [
+          {
+            "node": "Review Captions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Review Captions": {
+      "main": [
+        [
+          {
+            "node": "Organize Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organize Rows": {
+      "main": [
+        [
+          {
+            "node": "Create Content Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
