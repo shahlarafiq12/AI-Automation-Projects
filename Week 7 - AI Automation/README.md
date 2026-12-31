@@ -3,7 +3,7 @@
 **Tagline:** Our Code Builds Your Vision
 
 ## Overview
-During Week 7, I focused on integrating and improving my existing AI automation projects developed during Weeks 1–6. The main objective was to finalize the workflows, improve their reliability, conduct pre-final testing, and prepare them for the Week 8 final project submission.
+During Week 7, I focused on integrating and improving my existing AI automation projects developed during Weeks 1–6. 
 
 ## Task 25 – Complete AI Content Calendar Assistant (Beginner)
 
