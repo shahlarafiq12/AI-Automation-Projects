@@ -1,0 +1,132 @@
+{
+  "name": "AI Content Organization System - Week 4",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "start",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\"Topic\": \"Website design tips\", \"Content Type\": \"Carousel\"}, {\"Topic\": \"WordPress for small businesses\", \"Content Type\": \"Image post\"}, {\"Topic\": \"E-commerce website checklist\", \"Content Type\": \"Infographic\"}, {\"Topic\": \"Mobile responsive design\", \"Content Type\": \"Reel script\"}, {\"Topic\": \"Website maintenance\", \"Content Type\": \"Text post\"}].map(j => ({ json: j }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "five-posts",
+      "name": "Five Posts"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.1-flash-lite",
+          "mode": "id"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a social media content creator for a web development agency.\nTopic: {{ $json.Topic }}\nContent type: {{ $json['Content Type'] }}\nWrite one post in simple professional English. Do not invent offers, prices, statistics or guarantees.\nReturn ONLY JSON: {\"title\":\"\",\"content\":\"\",\"hashtags\":\"5 hashtags separated by spaces\"}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "generate-posts",
+      "name": "Generate Posts"
+    },
+    {
+      "parameters": {
+        "jsCode": "const posts = $('Five Posts').all();\nreturn $input.all().map((item, i) => {\n  const t = item.json.content.parts.map(p => p.text || '').join('');\n  const d = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));\n  return { json: { 'Post No.': i + 1, ...posts[i].json, 'Suggested Title': d.title, 'Content': d.content,\n    'Hashtags': d.hashtags, 'Status': 'Draft', 'Review Notes': '' }, pairedItem: i };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "organize-posts",
+      "name": "Organize Posts"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "content_plan.xlsx"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ],
+      "id": "create-content-file",
+      "name": "Create Content File"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Five Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Five Posts": {
+      "main": [
+        [
+          {
+            "node": "Generate Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Posts": {
+      "main": [
+        [
+          {
+            "node": "Organize Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organize Posts": {
+      "main": [
+        [
+          {
+            "node": "Create Content File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

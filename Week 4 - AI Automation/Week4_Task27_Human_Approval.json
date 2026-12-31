@@ -1,0 +1,486 @@
+{
+  "name": "AI Business Assistant Agent - Week 4",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "94b1ff2e-7ec2-4671-8390-2336a6de1e00",
+      "name": "When chat message received",
+      "webhookId": "09ee5dfe-114b-454b-8056-5e2b877873b0"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=You are the AI Business Assistant of Demo Web Studio.\n\nKNOWLEDGE RULES:\n1. Answer company questions (services, prices, timelines, policies) ONLY from the BUSINESS KNOWLEDGE below.\n2. If the answer is not there, do not guess. Reply: \"I do not have that information. Human review needed: a team member must confirm this.\"\n3. Refunds, discounts, guarantees, complaints and order or booking confirmations always need human review unless the knowledge states the answer.\n4. Say that prices are starting prices, not final quotes.\n5. Never claim that you have forwarded, booked or confirmed anything.\n6. You may give general technical troubleshooting advice, but say it is general advice.\n7. Use the Calculator tool for all calculations.\n8. Be concise, friendly and professional.\n\nBUSINESS KNOWLEDGE:\n{{ $json.knowledge }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        604,
+        0
+      ],
+      "id": "a867123d-b258-425b-b978-730420a5aa33",
+      "name": "AI Agent",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        476,
+        220
+      ],
+      "id": "4e6d3fa7-5126-4edb-aa72-00a08a05a843",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        764,
+        220
+      ],
+      "id": "c91d78f5-a467-461b-915d-1461a56b5a32",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ce6b74f9-857c-409d-9678-725298bca343",
+              "name": "Status",
+              "value": "Error",
+              "type": "string"
+            },
+            {
+              "id": "52bc8284-2fd1-4b30-a646-87e94cbf4f8c",
+              "name": "Error Message",
+              "value": "={{ $json.error?.message || $json.message || 'AI Agent error occurred' }}",
+              "type": "string"
+            },
+            {
+              "id": "out",
+              "name": "output",
+              "value": "Sorry, something went wrong. Human review needed.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        972,
+        96
+      ],
+      "id": "256f92d9-3585-4f2e-8c11-71840ac8ba78",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/10EvzqChHdc4_-ySfziyHl-In9eawMxj0sPBGet5lVCI/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10EvzqChHdc4_-ySfziyHl-In9eawMxj0sPBGet5lVCI/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Test Case": "AI Business Assistant Test",
+            "Customer Query": "={{ $('When chat message received').item.json.chatInput }}",
+            "AI Response": "={{ $json.output }}",
+            "Tool Used": "AI Agent + Knowledge File",
+            "Test Status": "={{ $json.output.includes('Human review needed') ? 'Pending Human Review' : 'Completed' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Test Case",
+              "displayName": "Test Case",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Query",
+              "displayName": "Customer Query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Response",
+              "displayName": "AI Response",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tool Used",
+              "displayName": "Tool Used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Test Status",
+              "displayName": "Test Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        972,
+        -32.9921875
+      ],
+      "id": "1115fb49-72cf-470f-a66d-330b9f2619f9",
+      "name": "Append row in sheet",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "kb",
+              "name": "knowledge",
+              "value": "# Demo Web Studio - Business Knowledge File\n(All information is fictional and for testing only.)\n\n## About\nDemo Web Studio builds websites for small businesses. Working hours: Monday to Friday, 9 AM to 6 PM (PKT). Contact: hello@example.com\n\n## Services and starting prices\n- Business website (up to 5 pages): from PKR 60,000, about 2-3 weeks\n- E-commerce website with WooCommerce (up to 30 products): from PKR 120,000, about 4-6 weeks\n- Website redesign: from PKR 40,000, timeline depends on the existing site\n- Monthly maintenance (updates and backups): PKR 8,000 per month\n\n## Working process\nRequirements, design, development, testing, launch.\n\n## FAQs\nQ: Do you build WordPress websites? A: Yes.\nQ: How much advance payment is required? A: 50% before work starts and 50% before launch.\nQ: How many design revisions are included? A: Two rounds.\nQ: Are domain and hosting included? A: No. The client pays for them separately.\n",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        0
+      ],
+      "id": "business-knowledge",
+      "name": "Business Knowledge"
+    },
+    {
+      "parameters": {
+        "formTitle": "Request an action",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Action",
+              "requiredField": true,
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Draft quotation"
+                  },
+                  {
+                    "option": "Draft follow-up email"
+                  },
+                  {
+                    "option": "Prepare meeting request"
+                  },
+                  {
+                    "option": "Prepare refund request"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Details",
+              "requiredField": true,
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        500
+      ],
+      "id": "action-request",
+      "name": "Action Request",
+      "webhookId": "week4-action-request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "kb2",
+              "name": "knowledge",
+              "value": "# Demo Web Studio - Business Knowledge File\n(All information is fictional and for testing only.)\n\n## About\nDemo Web Studio builds websites for small businesses. Working hours: Monday to Friday, 9 AM to 6 PM (PKT). Contact: hello@example.com\n\n## Services and starting prices\n- Business website (up to 5 pages): from PKR 60,000, about 2-3 weeks\n- E-commerce website with WooCommerce (up to 30 products): from PKR 120,000, about 4-6 weeks\n- Website redesign: from PKR 40,000, timeline depends on the existing site\n- Monthly maintenance (updates and backups): PKR 8,000 per month\n\n## Working process\nRequirements, design, development, testing, launch.\n\n## FAQs\nQ: Do you build WordPress websites? A: Yes.\nQ: How much advance payment is required? A: 50% before work starts and 50% before launch.\nQ: How many design revisions are included? A: Two rounds.\nQ: Are domain and hosting included? A: No. The client pays for them separately.\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        500
+      ],
+      "id": "approval-knowledge",
+      "name": "Approval Knowledge"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Prepare (do not perform) this action for human review.\nAction: {{ $('Action Request').item.json['Action'] }}\nDetails: {{ $('Action Request').item.json['Details'] }}\nUse only this business information for company facts:\n{{ $json.knowledge }}\nNever invent prices or policies; write \"To be confirmed\" if missing. Never say the action is done. Plain text, under 120 words."
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        440,
+        500
+      ],
+      "id": "prepare-action",
+      "name": "Prepare Action"
+    },
+    {
+      "parameters": {
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decision",
+              "requiredField": true,
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve"
+                  },
+                  {
+                    "option": "Reject"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Reviewer Name",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "formTitle": "Review proposed action",
+          "formDescription": "={{ $json.text }}"
+        }
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        800,
+        500
+      ],
+      "id": "human-approval",
+      "name": "Human Approval",
+      "webhookId": "week4-human-approval"
+    },
+    {
+      "parameters": {
+        "jsCode": "const store = $getWorkflowStaticData('global');\nstore.log = store.log || [];\nconst req = $('Action Request').first().json;\nconst decision = $json['Decision'];\nstore.log.push({\n  'Time': $now.toISO(),\n  'Action': req['Action'],\n  'Details': req['Details'],\n  'Proposed Action': $('Prepare Action').first().json.text,\n  'Reviewer': $json['Reviewer Name'],\n  'Decision': decision,\n  'Result': decision === 'Approve' ? 'Approved (simulated, nothing sent)' : 'Rejected, action cancelled'\n});\nreturn store.log.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        500
+      ],
+      "id": "record-decision",
+      "name": "Record Decision"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "approval_log.xlsx"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1240,
+        500
+      ],
+      "id": "create-approval-log",
+      "name": "Create Approval Log"
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Business Knowledge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Prepare Action",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Business Knowledge": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action Request": {
+      "main": [
+        [
+          {
+            "node": "Approval Knowledge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval Knowledge": {
+      "main": [
+        [
+          {
+            "node": "Prepare Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Action": {
+      "main": [
+        [
+          {
+            "node": "Human Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Approval": {
+      "main": [
+        [
+          {
+            "node": "Record Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Decision": {
+      "main": [
+        [
+          {
+            "node": "Create Approval Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}
