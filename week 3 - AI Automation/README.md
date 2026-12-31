@@ -75,4 +75,4 @@ An AI business assistant that uses provided business information to generate mor
 - Workflow screenshots and test examples.
 
 ## Conclusion
-Week 3 helped me improve my existing AI projects by adding content review, customer inquiry storage, and knowledge-based responses. These improvements are another step toward developing a more complete AI automation project for the Week 8 final submission.
+Week 3 helped me improve my existing AI projects by adding content review, customer inquiry storage, and knowledge-based responses. 
