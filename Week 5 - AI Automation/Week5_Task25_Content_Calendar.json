@@ -1,0 +1,108 @@
+{
+  "name": "AI Content Calendar Assistant - Week 5",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "start",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.1-flash-lite",
+          "mode": "id"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "Business: Demo Web Studio, a web development agency for small businesses.\nCreate 7 different content ideas for one week, one per day, each with a caption. Use simple professional English, a clear call to action and 3-5 hashtags. Do not invent prices, offers, statistics or guarantees.\nReturn ONLY JSON: {\"days\":[{\"topic\":\"\",\"content_type\":\"\",\"idea\":\"\",\"caption\":\"\"}]}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "id": "generate-week",
+      "name": "Generate Week"
+    },
+    {
+      "parameters": {
+        "jsCode": "const t = $input.first().json.content.parts.map(p => p.text || '').join('');\nconst days = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)).days;\nconst start = DateTime.fromISO('2027-01-04');\nreturn days.map((d, i) => ({ json: {\n  'Date': start.plus({ days: i }).toFormat('yyyy-MM-dd'), 'Day': start.plus({ days: i }).toFormat('cccc'),\n  'Topic': d.topic, 'Content Type': d.content_type, 'Idea': d.idea, 'Caption': d.caption,\n  'Status': 'Draft', 'Review Notes': '' }}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "build-calendar",
+      "name": "Build Calendar"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "content_calendar.xlsx"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "id": "create-calendar-file",
+      "name": "Create Calendar File"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Generate Week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Week": {
+      "main": [
+        [
+          {
+            "node": "Build Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Calendar": {
+      "main": [
+        [
+          {
+            "node": "Create Calendar File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
