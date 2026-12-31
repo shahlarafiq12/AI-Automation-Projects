@@ -1,0 +1,447 @@
+{
+  "name": "Customer Inquiry Automation - Week 7",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Customer Inquiry Form",
+        "formDescription": "Please submit your inquiry below",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Customer Name"
+            },
+            {
+              "fieldLabel": "Email Address",
+              "fieldType": "email"
+            },
+            {
+              "fieldLabel": "Customer Inquiry"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "73fd1ecb-e473-4ccc-a85a-d178f3b3ed54",
+      "name": "On form submission",
+      "webhookId": "241bedca-05a3-4864-bc0e-2c3f29e7e5d7"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        220
+      ],
+      "id": "run-sample-tests",
+      "name": "Run Sample Tests"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    \"Customer Name\": \"Bilal\",\n    \"Email Address\": \"bilal@example.com\",\n    \"Customer Inquiry\": \"How much does a 5-page business website cost?\"\n  },\n  {\n    \"Customer Name\": \"Hina\",\n    \"Email Address\": \"hina@example.com\",\n    \"Customer Inquiry\": \"Can you build an online store using WordPress?\"\n  },\n  {\n    \"Customer Name\": \"Usman\",\n    \"Email Address\": \"usman@example.com\",\n    \"Customer Inquiry\": \"My contact form has stopped sending messages. Can you help?\"\n  },\n  {\n    \"Customer Name\": \"Mariam\",\n    \"Email Address\": \"mariam@example.com\",\n    \"Customer Inquiry\": \"What steps do you follow when you start a new project?\"\n  },\n  {\n    \"Customer Name\": \"Kamran\",\n    \"Email Address\": \"kamran@example.com\",\n    \"Customer Inquiry\": \"Can you guarantee my website will rank first on Google next week?\"\n  },\n  {\"Customer Name\":\"Sana\",\"Email Address\":\"\",\"Customer Inquiry\":\"I need a website.\"},\n  {\"Customer Name\": \"Ali\", \"Email Address\": \"ali@example.com\", \"Customer Inquiry\": \"Do you offer monthly website maintenance?\"},\n  {\"Customer Name\": \"Zara\", \"Email Address\": \"zara@example.com\", \"Customer Inquiry\": \"Can you redesign the UI of my existing website?\"},\n  {\"Customer Name\": \"Omar\", \"Email Address\": \"omar@example.com\", \"Customer Inquiry\": \"My website shows a blank page after an update.\"},\n  {\"Customer Name\": \"Nida\", \"Email Address\": \"nida@example.com\", \"Customer Inquiry\": \"\"}\n].map(j => ({ json: j }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        220
+      ],
+      "id": "sample-inquiries",
+      "name": "Sample Inquiries"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        100
+      ],
+      "id": "prepare-input",
+      "name": "Prepare Input"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a professional AI customer support assistant for a web development agency.\n\nAnalyze the following customer information:\n\nCustomer Name: {{ $json[\"Customer Name\"] }}\nCustomer Email: {{ $json[\"Email Address\"] }}\nCustomer Inquiry: {{ $json[\"Customer Inquiry\"] }}\n\nYOUR TASKS:\n\n1. INQUIRY CLASSIFICATION\n\nIdentify the customer's inquiry and choose EXACTLY ONE category from these four categories:\n\n- Pricing\n- Services\n- Support\n- General\n\nCATEGORY SELECTION RULES:\n\n- Pricing: Questions about website costs, prices, fees, quotations, payment, maintenance packages, or service packages.\n- Services: Questions about WordPress development, e-commerce websites, website design, UI/UX design, or available development services.\n- Support: Technical problems, website errors, troubleshooting, or technical assistance.\n- General: Company information, working process, business information, and other general questions.\n\nIMPORTANT:\n- Use ONLY Pricing, Services, Support, or General.\n- Never use Sales or any other category.\n- If a customer asks about cost, price, fees, or packages, select Pricing.\n- For website maintenance package inquiries, select Pricing.\n\n2. GENERATE CUSTOMER RESPONSE\n\nGenerate a polite, professional, friendly, and helpful response based on the customer's inquiry.\n\n3. RESPONSE GUIDELINES\n\n- Address the customer politely by name.\n- Understand the customer's actual question.\n- Use simple, clear, and professional English.\n- Provide relevant and helpful information.\n- Do not invent prices, company policies, services, or promises.\n- If specific information is unavailable, politely explain that the team will need to confirm it.\n- Never claim that an inquiry has been forwarded or submitted to the team.\n- Never promise a callback or follow-up unless it has actually been arranged.\n- Do not provide misleading or inaccurate information.\n- Keep the response concise and useful.\n- Do not repeat the customer's name unnecessarily.\n\n4. HUMAN REVIEW REQUIREMENT\n\n- Every AI-generated response must be reviewed by a human.\n- Do not send any response directly to the customer.\n- Human approval must be obtained before external communication.\n- Approval status will be managed separately in Google Sheets.\n\n5. STRICT OUTPUT RULES\n\n- Follow the exact output format below.\n- Do not add extra categories.\n- Never use Sales.\n- Do not include Review Status or Pending Review anywhere in the generated response.\n- Do not add explanations outside the requested output.\n\nOUTPUT FORMAT:\n\nCategory: [Pricing / Services / Support / General]\n\nCustomer Name: [Customer Name]\n\nAI Response: [Generated Response]",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a support assistant for a web development agency. Follow the user instructions exactly. Allowed categories: Pricing, Services, Support, General. Never guarantee results, invent prices or claim that anything was forwarded."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        660,
+        100
+      ],
+      "id": "d73c2437-5e12-4c88-9f27-768b8aa92e6a",
+      "name": "Basic LLM Chain",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        320
+      ],
+      "id": "6d91869c-b981-4f71-96e0-13b1802fe581",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputs = $('Prepare Input').all();\nreturn $input.all().map((item, i) => {\n  const text = item.json.text || '';\n  const cat = (text.match(/Category:\\W*(Pricing|Services|Support|General)/i) || [])[1];\n  const reply = (text.split(/AI Response:\\**/i)[1] || text).trim();\n  const src = inputs[i].json;\n  const missing = ['Customer Name', 'Email Address', 'Customer Inquiry'].filter(k => !String(src[k] || '').trim());\n  const failed = !!item.json.error || !text;\n  return { json: {\n    'Customer Name': src['Customer Name'],\n    'Email': src['Email Address'],\n    'Inquiry': src['Customer Inquiry'],\n    'Category': missing.length ? 'Missing information' : failed ? 'Error' : cat || 'Check manually',\n    'AI Response': missing.length ? 'Missing: ' + missing.join(', ') + '. Ask the customer for these details.' : failed ? 'AI step failed. Reply manually.' : reply,\n    'Human Approval': 'Pending Review',\n    'Follow-up Status': 'New',\n    'Final Approved Response': ''\n  }, pairedItem: i };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        100
+      ],
+      "id": "organize-record",
+      "name": "Organize Record"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "inquiry_records.xlsx"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1140,
+        40
+      ],
+      "id": "create-records-file",
+      "name": "Create Records File"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/10PYIhta9-XHrhRCUW6hkS0kohcIlvzfOqZWiPp5LozQ/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10PYIhta9-XHrhRCUW6hkS0kohcIlvzfOqZWiPp5LozQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1140,
+        240
+      ],
+      "id": "f807b5de-6f45-4cd7-94e2-f3f64e057744",
+      "name": "Append row in sheet",
+      "disabled": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "fromEmail": "your-test-email@example.com",
+        "toEmail": "your-test-email@example.com",
+        "subject": "=New inquiry needs review: {{ $json.Category }}",
+        "emailFormat": "text",
+        "text": "=Customer: {{ $json['Customer Name'] }}\nInquiry: {{ $json.Inquiry }}\nCategory: {{ $json.Category }}\n\nSuggested response (NOT sent to customer):\n{{ $json['AI Response'] }}\n\nStatus: Pending Review",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1140,
+        420
+      ],
+      "id": "notify-reviewer",
+      "name": "Notify Reviewer",
+      "disabled": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        650
+      ],
+      "id": "check-follow-ups",
+      "name": "Check Follow-ups"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/10PYIhta9-XHrhRCUW6hkS0kohcIlvzfOqZWiPp5LozQ/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10PYIhta9-XHrhRCUW6hkS0kohcIlvzfOqZWiPp5LozQ/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        650
+      ],
+      "id": "inquiry-records",
+      "name": "Inquiry Records"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json.Inquiry && (i.json['Follow-up Status'] !== 'Completed' || i.json['Human Approval'] === 'Pending Review'));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        650
+      ],
+      "id": "find-follow-ups",
+      "name": "Find Follow-ups"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a short, polite follow-up message (under 80 words) to {{ $json['Customer Name'] }}.\nInquiry: {{ $json.Inquiry }}\nEarlier response ({{ $json['Human Approval'] === 'Approved' ? 'approved' : 'NOT approved or sent' }}): {{ $json['Final Approved Response'] || $json['AI Response'] }}\nIf it was not approved, do not say we already replied. Do not invent prices, promises or dates. Return only the message."
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        660,
+        650
+      ],
+      "id": "draft-follow-up",
+      "name": "Draft Follow-up",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "const needs = $('Find Follow-ups').all();\nreturn $input.all().map((item, i) => ({ json: { ...needs[i].json,\n  'Suggested Follow-up': item.json.text || 'Draft failed. Write manually.', 'Approval': 'Pending Review' }, pairedItem: i }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        650
+      ],
+      "id": "organize-follow-ups",
+      "name": "Organize Follow-ups"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "follow_ups.xlsx"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1220,
+        650
+      ],
+      "id": "create-follow-up-file",
+      "name": "Create Follow-up File"
+    }
+  ],
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Prepare Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Sample Tests": {
+      "main": [
+        [
+          {
+            "node": "Sample Inquiries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample Inquiries": {
+      "main": [
+        [
+          {
+            "node": "Prepare Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Input": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Draft Follow-up",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Organize Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organize Record": {
+      "main": [
+        [
+          {
+            "node": "Create Records File",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Reviewer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Follow-ups": {
+      "main": [
+        [
+          {
+            "node": "Inquiry Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inquiry Records": {
+      "main": [
+        [
+          {
+            "node": "Find Follow-ups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Follow-ups": {
+      "main": [
+        [
+          {
+            "node": "Draft Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Organize Follow-ups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organize Follow-ups": {
+      "main": [
+        [
+          {
+            "node": "Create Follow-up File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

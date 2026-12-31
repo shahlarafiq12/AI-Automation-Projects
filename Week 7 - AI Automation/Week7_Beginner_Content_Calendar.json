@@ -1,0 +1,276 @@
+{
+  "name": "AI Content Calendar Assistant - Week 7",
+  "nodes": [
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.1-flash-lite",
+          "mode": "id"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=ROLE: You are a social media content writer.\nBUSINESS: {{ $json['Business'] }}\nTOPIC: {{ $json['Topic'] }}\nAUDIENCE: {{ $json['Audience'] }}\nPLATFORM: {{ $json['Platform'] }}\nTONE: {{ $json['Tone'] }}\nTASK: Create 7 different content ideas, one per day, each with a caption suited to the platform.\nRULES: Simple English, one clear call to action, 3-5 hashtags. Do not invent prices, offers, statistics or guarantees.\nOUTPUT: Return ONLY JSON: {\"days\":[{\"topic\":\"\",\"content_type\":\"\",\"idea\":\"\",\"caption\":\"\"}]}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "id": "generate-week",
+      "name": "Generate Week",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst req = $('Content Request').first().json;\nlet days;\ntry {\n  const t = r.content.parts.map(p => p.text || '').join('');\n  days = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)).days;\n  if (!Array.isArray(days) || !days.length) throw new Error('empty');\n} catch (e) {\n  throw new Error('AI did not return a valid calendar. Please run the form again.');\n}\nconst start = DateTime.fromISO('2027-01-04');\nreturn days.map((d, i) => ({ json: {\n  Date: start.plus({ days: i }).toFormat('yyyy-MM-dd'), Business: req.Business, Platform: req.Platform,\n  Topic: d.topic || 'Missing', 'Content Type': d.content_type || '', Idea: d.idea || '',\n  Caption: d.caption || 'Missing - edit manually', Status: 'Draft', 'Review Notes': '' }}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "build-calendar",
+      "name": "Build Calendar"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "content_calendar.xlsx"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "id": "create-calendar-file",
+      "name": "Create Calendar File"
+    },
+    {
+      "parameters": {
+        "formTitle": "Content request",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Business",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Topic",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Audience",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Platform",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Tone",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "content-request",
+      "name": "Content Request"
+    },
+    {
+      "parameters": {
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decision",
+              "requiredField": true,
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve"
+                  },
+                  {
+                    "option": "Needs changes"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Edited captions",
+              "fieldType": "textarea"
+            },
+            {
+              "fieldLabel": "Review Notes"
+            }
+          ]
+        },
+        "options": {
+          "formTitle": "Review drafts",
+          "formDescription": "={{ 'To edit, write one line per caption as: day number: new caption. DRAFTS: ' + $input.all().map((x,i) => (i+1) + ') ' + x.json.Caption).join('  |  ') }}"
+        }
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        550,
+        0
+      ],
+      "id": "human-review",
+      "name": "Human Review",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const review = $input.first().json;\nconst edits = {};\nfor (const line of (review['Edited captions'] || '').split('\\n')) {\n  const m = line.match(/^\\s*(\\d+)\\s*:\\s*(.+)$/);\n  if (m) edits[m[1]] = m[2].trim();\n}\nreturn $('Build Calendar').all().map((item, i) => ({ json: { ...item.json,\n  Caption: edits[i + 1] || item.json.Caption,\n  Status: review.Decision === 'Approve' ? 'Ready' : 'Draft',\n  'Review Notes': review['Review Notes'] || '' }, pairedItem: 0 }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "apply-review",
+      "name": "Apply Review"
+    },
+    {
+      "name": "Approved Only",
+      "id": "approved-only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1050,
+        200
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json.Status === 'Ready');"
+      }
+    },
+    {
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/10EvzqChHdc4_-ySfziyHl-In9eawMxj0sPBGet5lVCI/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ContentCalendar"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "name": "Save Approved Content",
+      "id": "save-approved",
+      "position": [
+        1300,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Content Request": {
+      "main": [
+        [
+          {
+            "node": "Generate Week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Week": {
+      "main": [
+        [
+          {
+            "node": "Build Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Calendar": {
+      "main": [
+        [
+          {
+            "node": "Human Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Review": {
+      "main": [
+        [
+          {
+            "node": "Apply Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Review": {
+      "main": [
+        [
+          {
+            "node": "Create Calendar File",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Approved Only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved Only": {
+      "main": [
+        [
+          {
+            "node": "Save Approved Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
